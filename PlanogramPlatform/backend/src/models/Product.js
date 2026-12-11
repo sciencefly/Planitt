@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const ProductSchema = new mongoose.Schema({
-    sku: { type: String, unique: true, index: true },
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
+    sku: { type: String, index: true },
     barcode: String,
     productName: String,
     category: String,
@@ -21,5 +23,8 @@ const ProductSchema = new mongoose.Schema({
     allowedTags: [{ type: String }],
     isActive: { type: Boolean, default: true }
 });
+
+ProductSchema.index({ storeId: 1, sku: 1 }, { unique: true });
+ProductSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("Product", ProductSchema);

@@ -66,6 +66,9 @@ export const createUser = async (req, res) => {
                 return res.status(403).json({ message: 'Managers can only create Managers or Staff.' });
             }
         }
+        if (currentUserRole === 'owner' && !['manager', 'staff'].includes(role)) {
+            return res.status(403).json({ message: 'Owners can only add Managers or Staff to their workspace.' });
+        }
 
         const existingUser = await User.findOne({ email });
         if (existingUser) {
@@ -115,20 +118,28 @@ export const updateUser = async (req, res) => {
     try {
         const { fullName, role, email, store } = req.body;
 
+        if (req.user.role !== 'admin' && role && !['manager', 'staff'].includes(role)) {
+            return res.status(403).json({ message: 'You cannot assign that role.' });
+        }
+
         // Construct update object
         const updateData = { fullName, role, email };
 
         // Handle Store Reassignment
-        if (store !== undefined) {
+        if (store !== undefined && req.user.role === 'admin') {
             updateData.store = store || null;
         }
 
-        const updatedUser = await User.findByIdAndUpdate(
-            req.params.id,
+        const userFilter = req.user.role === 'admin'
+            ? { _id: req.params.id }
+            : { _id: req.params.id, store: req.user.store };
+        const updatedUser = await User.findOneAndUpdate(
+            userFilter,
             updateData,
             { new: true, runValidators: true }
         ).select('-passwordHash').populate('store');
 
+        if (!updatedUser) return res.status(404).json({ message: 'User not found in your workspace.' });
         res.status(200).json({
             status: 'success',
             data: {
@@ -188,7 +199,10 @@ export const updateMe = async (req, res) => {
 
 export const toggleUserStatus = async (req, res) => {
     try {
-        const user = await User.findById(req.params.id);
+        const userFilter = req.user.role === 'admin'
+            ? { _id: req.params.id }
+            : { _id: req.params.id, store: req.user.store };
+        const user = await User.findOne(userFilter);
         if (!user) {
             return res.status(404).json({ message: 'User not found' });
         }

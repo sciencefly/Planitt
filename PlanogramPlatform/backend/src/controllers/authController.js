@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import Store from '../models/Store.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
@@ -10,14 +11,15 @@ const signToken = (id) => {
 
 const createSendToken = (user, statusCode, res) => {
     const token = signToken(user._id);
+    const sameSite = process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === 'production' ? 'none' : 'lax');
 
     const cookieOptions = {
         expires: new Date(
             Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
         ),
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax' // Adjust based on requirement
+        secure: process.env.NODE_ENV === 'production' || sameSite === 'none',
+        sameSite
     };
 
     res.cookie('jwt', token, cookieOptions);
@@ -34,35 +36,59 @@ const createSendToken = (user, statusCode, res) => {
 };
 
 export const signup = async (req, res) => {
+    let createdUser;
+    let createdStore;
     try {
-        const { fullName, email, password, role } = req.body;
+        const { fullName, email, password, workspaceName } = req.body;
 
-        const existingUser = await User.findOne({ email });
+        const normalizedName = typeof fullName === 'string' ? fullName.trim() : '';
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        const normalizedWorkspaceName = typeof workspaceName === 'string' ? workspaceName.trim() : '';
+
+        if (!normalizedName || !normalizedEmail || !normalizedWorkspaceName || typeof password !== 'string') {
+            return res.status(400).json({ message: 'Name, email, password, and workspace name are required.' });
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ message: 'Please enter a valid email address.' });
+        }
+        if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/.test(password)) {
+            return res.status(400).json({ message: 'Password must be at least 8 characters and contain a letter and a number.' });
+        }
+
+        const existingUser = await User.findOne({ email: normalizedEmail });
         if (existingUser) {
             return res.status(400).json({ message: 'User already exists' });
         }
 
-        // Restrict allowed roles for self-signup
-        const allowedRoles = ['manager', 'staff'];
-        const userRole = allowedRoles.includes(role) ? role : 'staff';
-
         const salt = await bcrypt.genSalt(10);
         const passwordHash = await bcrypt.hash(password, salt);
 
-        await User.create({
-            fullName,
-            email,
+        [createdUser] = await User.create([{
+            fullName: normalizedName,
+            email: normalizedEmail,
             passwordHash,
-            role: userRole,
-            isActive: false // Always inactive initially
-        });
+            role: 'owner',
+            isActive: true
+        }]);
 
-        // Do NOT log in automatically. Require approval.
+        [createdStore] = await Store.create([{
+            name: normalizedWorkspaceName,
+            createdBy: createdUser._id
+        }]);
+
+        createdUser.store = createdStore._id;
+        await createdUser.save();
+
         res.status(201).json({
             status: 'success',
-            message: 'Account created successfully. Please contact your Store Owner or Admin to approve your account.'
+            message: 'Your private workspace and owner account are ready. You can now sign in.'
         });
     } catch (err) {
+        if (createdStore) await Store.deleteOne({ _id: createdStore._id }).catch(() => {});
+        if (createdUser) await User.deleteOne({ _id: createdUser._id }).catch(() => {});
+        if (err.code === 11000) {
+            return res.status(400).json({ message: 'User already exists' });
+        }
         res.status(500).json({ message: err.message });
     }
 };
@@ -75,7 +101,8 @@ export const login = async (req, res) => {
             return res.status(400).json({ message: 'Please provide email and password' });
         }
 
-        const user = await User.findOne({ email }).populate('store');
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        const user = await User.findOne({ email: normalizedEmail }).populate('store');
 
         if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
             return res.status(401).json({ message: 'Incorrect email or password' });
@@ -95,9 +122,12 @@ export const login = async (req, res) => {
 };
 
 export const logout = (req, res) => {
+    const sameSite = process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === 'production' ? 'none' : 'lax');
     res.cookie('jwt', 'loggedout', {
         expires: new Date(Date.now() + 10 * 1000),
-        httpOnly: true
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production' || sameSite === 'none',
+        sameSite
     });
     res.status(200).json({ status: 'success' });
 };

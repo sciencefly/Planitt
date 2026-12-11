@@ -3,7 +3,7 @@ import complianceAgent from '../agents/complianceAgent.js';
 import ComplianceRun from '../models/ComplianceRun.js';
 import Planogram from '../models/Planogram.js';
 
-const PYTHON_SERVICE_URL = 'http://localhost:8002';
+const PYTHON_SERVICE_URL = process.env.COMPLIANCE_SERVICE_URL || 'http://localhost:8002';
 
 export const analyzeCompliance = async (req, res) => {
     try {

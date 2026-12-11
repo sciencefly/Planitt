@@ -2,7 +2,8 @@ import axios from 'axios';
 import { OpenAI } from 'openai';
 import SavedSimulation from '../models/SavedSimulation.js';
 
-const PYTHON_SERVICE_URL = 'http://localhost:8001/api/v1';
+const PROMOTION_SERVICE_URL = process.env.PROMOTION_SERVICE_URL || 'http://localhost:8001';
+const PYTHON_SERVICE_URL = `${PROMOTION_SERVICE_URL}/api/v1`;
 
 /* ═══════════════════════════════════════════════════════════════
    VALIDATION HELPERS
@@ -136,7 +137,7 @@ const sanitizeSimulationOutput = (data, sku, discount, duration_days) => {
 
 export const checkHealth = async (req, res) => {
     try {
-        const response = await axios.get(`http://localhost:8001/health`);
+        const response = await axios.get(`${PROMOTION_SERVICE_URL}/health`);
         res.json(response.data);
     } catch (error) {
         console.error('Error calling Python health endpoint:', error.message);

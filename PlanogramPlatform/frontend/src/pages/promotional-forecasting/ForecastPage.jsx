@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   TrendingUp, Loader2, AlertTriangle, CheckCircle2, Bot, Sparkles,
@@ -259,7 +259,7 @@ const ForecastPage = () => {
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await axios.get('http://localhost:3000/api/products', { withCredentials: true });
+      const { data } = await api.get('/products');
         setProducts(data);
         if (data?.length) pick(data[0]);
       } catch { }
@@ -291,7 +291,7 @@ const ForecastPage = () => {
   const getExplanation = async (sim, disc) => {
     setIsExplaining(true); setExplanation('');
     try {
-      const { data } = await axios.post('http://localhost:3000/api/promotions/simulate/explain', {
+      const { data } = await api.post('/promotions/simulate/explain', {
         sku_id: formData.sku_id, discount: disc,
         duration_days: formData.forecast_duration,
         uplift: sim.uplift, revenue_lift: sim.revenue_lift, profit_lift: sim.profit_lift,
@@ -305,7 +305,7 @@ const ForecastPage = () => {
     if (e) e.preventDefault();
     setLoading(true); setError(null); setResult(null); setTop5(null);
     try {
-      const { data } = await axios.post('http://localhost:3000/api/promotions/simulate',
+      const { data } = await api.post('/promotions/simulate',
         { sku: skuPayload(), duration_days: formData.forecast_duration, test_discount: formData.test_discount },
         { withCredentials: true });
       setResult(data);
@@ -317,7 +317,7 @@ const ForecastPage = () => {
   const handleFindOptimal = async () => {
     setIsFindingOpt(true); setError(null); setResult(null); setExplanation(''); setSaveSuccess(false); setTop5(null);
     try {
-      const { data } = await axios.post('http://localhost:3000/api/promotions/simulate/optimal',
+      const { data } = await api.post('/promotions/simulate/optimal',
         { sku: skuPayload(), duration_days: formData.forecast_duration },
         { withCredentials: true });
       setFormData(prev => ({ ...prev, test_discount: data.optimal_discount }));
@@ -332,7 +332,7 @@ const ForecastPage = () => {
     if (!result) return;
     setIsSaving(true); setSaveSuccess(false);
     try {
-      await axios.post('http://localhost:3000/api/promotions/simulate/save', {
+      await api.post('/promotions/simulate/save', {
         skuId: formData.sku_id,
         productName: products.find(p => p._id === formData.sku_id || p.sku === formData.sku_id)?.productName || formData.sku_id,
         basePrice: formData.base_price, costPrice: formData.cost_price,

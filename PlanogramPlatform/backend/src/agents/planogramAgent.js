@@ -99,11 +99,6 @@ class PlanogramAgent {
         if (!store && user.store) {
             store = await Store.findById(user.store);
         }
-        // Fallback or Admin Override (Planitt HQ) if verifying
-        if (!store) {
-            store = await Store.findById("6956357610ec0ab348888893");
-        }
-
         if (!store) throw new Error("Store not found for user.");
 
         // 2. Get Agent Decision/Config
@@ -158,7 +153,6 @@ class PlanogramAgent {
 
             // Fetch active constraints for this user
             const activeConstraints = await ConstraintRule.find({
-                ownerUserId: userId,
                 isActive: true
             }).lean();
             console.log(`[Agent] Loaded ${activeConstraints.length} active constraints.`);

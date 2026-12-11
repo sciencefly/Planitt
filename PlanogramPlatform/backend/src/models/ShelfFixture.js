@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const ShelfFixtureSchema = new mongoose.Schema({
     storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
@@ -12,5 +13,6 @@ const ShelfFixtureSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 ShelfFixtureSchema.index({ storeId: 1, aisleBaySide: 1 }, { unique: true });
+ShelfFixtureSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("ShelfFixture", ShelfFixtureSchema);

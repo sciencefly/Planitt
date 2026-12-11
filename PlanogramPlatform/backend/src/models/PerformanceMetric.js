@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const PerformanceMetricSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     ownerUserId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     planogramId: { type: mongoose.Schema.Types.ObjectId, ref: "Planogram", required: true, index: true },
     optimizationRunId: { type: mongoose.Schema.Types.ObjectId, ref: "OptimizationRun", default: null, index: true },
@@ -14,5 +16,7 @@ const PerformanceMetricSchema = new mongoose.Schema({
     grossMarginLKR: { type: Number, default: null },
     notes: { type: String, default: "" }
 }, { timestamps: true });
+
+PerformanceMetricSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("PerformanceMetric", PerformanceMetricSchema);

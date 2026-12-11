@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 
 const UserSchema = new mongoose.Schema({
-    fullName: { type: String, required: true },
-    email: { type: String, required: true, unique: true, index: true },
+    fullName: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     store: { type: mongoose.Schema.Types.ObjectId, ref: 'Store', default: null },
     role: { type: String, enum: ["admin", "owner", "manager", "staff"], default: "staff" },

@@ -7,7 +7,7 @@ import {
   ArrowUpRight, ArrowDownRight, Zap, Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import axios from 'axios';
+import api from '../../services/api';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 
 const fmt = (n) => (n ?? 0).toLocaleString('en-LK', { maximumFractionDigits: 0 });
@@ -235,7 +235,7 @@ const ScenarioLab = () => {
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
-        const prodResponse = await axios.get('http://localhost:3000/api/products', { withCredentials: true });
+        const prodResponse = await api.get('/products');
         setProducts(prodResponse.data);
         if (prodResponse.data?.length > 0) {
           const firstProd = prodResponse.data[0];
@@ -243,9 +243,9 @@ const ScenarioLab = () => {
           setCompareSim(prev => ({ ...prev, skuId: sku }));
           setTrendSkuId(sku);
         }
-        const planRes = await axios.get('http://localhost:3000/api/planograms/optimization/runs', { withCredentials: true });
+        const planRes = await api.get('/planograms/optimization/runs');
         if (planRes.data && Array.isArray(planRes.data)) setPlanograms(planRes.data);
-        const shelfRes = await axios.get('http://localhost:3000/api/planograms/shelves', { withCredentials: true });
+        const shelfRes = await api.get('/planograms/shelves');
         if (shelfRes.data && Array.isArray(shelfRes.data)) setFixtures(shelfRes.data);
       } catch (err) {
         console.error("Failed to fetch initial scenario data:", err);
@@ -298,7 +298,7 @@ const ScenarioLab = () => {
         duration_days: compareSim.duration,
         location: storeLocation
       };
-      const response = await axios.post('http://localhost:3000/api/scenario/planogram-promo', payload, { withCredentials: true });
+      const response = await api.post('/scenario/planogram-promo', payload);
       setCompareResult(response.data);
     } catch (error) {
       alert("Comparison failed: " + (error.response?.data?.message || error.message));
@@ -311,7 +311,7 @@ const ScenarioLab = () => {
     setLoading(true);
     try {
       const payload = { sku: getFullProductDetails(trendSkuId), days: trendDays, location: storeLocation };
-      const response = await axios.post('http://localhost:3000/api/scenario/future-trend', payload, { withCredentials: true });
+      const response = await api.post('/scenario/future-trend', payload);
       setTrendResult(response.data);
     } catch (error) {
       alert("Trend fetch failed: " + (error.response?.data?.message || error.message));

@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { OpenAI } from 'openai';
 
-const PYTHON_SERVICE_URL = 'http://localhost:8001/api/v1';
+const PYTHON_SERVICE_URL = `${process.env.PROMOTION_SERVICE_URL || 'http://localhost:8001'}/api/v1`;
 
 /* ═══════════════════════════════════════════════════════════════
    SHARED VALIDATION HELPERS

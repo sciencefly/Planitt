@@ -5,7 +5,7 @@ import ConstraintRule from '../models/ConstraintRule.js';
  */
 export const getConstraints = async (req, res) => {
     try {
-        const constraints = await ConstraintRule.find({ ownerUserId: req.user._id })
+        const constraints = await ConstraintRule.find()
             .sort({ createdAt: -1 });
 
         res.status(200).json({
@@ -81,7 +81,7 @@ export const updateConstraint = async (req, res) => {
         const { id } = req.params;
 
         const constraint = await ConstraintRule.findOneAndUpdate(
-            { _id: id, ownerUserId: req.user._id },
+            { _id: id },
             req.body,
             { new: true, runValidators: true }
         );
@@ -108,8 +108,7 @@ export const deleteConstraint = async (req, res) => {
         const { id } = req.params;
 
         const deleted = await ConstraintRule.findOneAndDelete({
-            _id: id,
-            ownerUserId: req.user._id
+            _id: id
         });
 
         if (!deleted) {
@@ -134,8 +133,7 @@ export const toggleConstraint = async (req, res) => {
         const { id } = req.params;
 
         const constraint = await ConstraintRule.findOne({
-            _id: id,
-            ownerUserId: req.user._id
+            _id: id
         });
 
         if (!constraint) {

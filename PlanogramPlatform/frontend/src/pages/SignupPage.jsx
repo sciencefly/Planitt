@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FaUserTag } from 'react-icons/fa';
 import Button from '../components/Button';
 import Input from '../components/Input';
 
 const SignupPage = () => {
     const [formData, setFormData] = useState({
         fullName: '',
+        workspaceName: '',
         email: '',
-        password: '',
-        role: 'staff' // Default role
+        password: ''
     });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -27,6 +26,7 @@ const SignupPage = () => {
         const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/;
 
         if (!formData.fullName.trim()) return "Full Name is required";
+        if (!formData.workspaceName.trim()) return "Workspace / Store Name is required";
         if (!emailRegex.test(formData.email)) return "Please enter a valid email address";
         if (!passwordRegex.test(formData.password)) return "Password must be at least 8 chars (1 letter, 1 number)";
 
@@ -47,7 +47,7 @@ const SignupPage = () => {
             await signup(formData);
             // Redirect to login with success message
             // Ideally, we could pass state to the login page to show an alert
-            alert("Account created! Please contact your Store Owner or Admin to approve your access.");
+            alert("Your private workspace is ready. Sign in to continue.");
             navigate('/login');
         } catch (err) {
             setError(err.response?.data?.message || 'Failed to sign up');
@@ -86,7 +86,7 @@ const SignupPage = () => {
                             onClick={() => navigate('/')}
                         />
                         <h1 className="text-3xl font-bold text-gray-900 mb-2">Create Account</h1>
-                        <p className="text-gray-500">Join your store team</p>
+                        <p className="text-gray-500">Create your private workspace</p>
                     </div>
 
                     <div className="max-w-md mx-auto w-full">
@@ -99,6 +99,17 @@ const SignupPage = () => {
                                 value={formData.fullName}
                                 onChange={handleChange}
                                 placeholder="John Doe"
+                                className="bg-gray-50 border-transparent focus:bg-white"
+                            />
+
+                            <Input
+                                label="Workspace / Store Name"
+                                type="text"
+                                name="workspaceName"
+                                required
+                                value={formData.workspaceName}
+                                onChange={handleChange}
+                                placeholder="My Store"
                                 className="bg-gray-50 border-transparent focus:bg-white"
                             />
 
@@ -125,26 +136,6 @@ const SignupPage = () => {
                                     className="bg-gray-50 border-transparent focus:bg-white"
                                 />
                                 <p className="text-xs text-gray-400 mt-1">Min 8 chars, 1 letter, 1 number</p>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="block text-sm font-medium text-gray-700">Role</label>
-                                <div className="relative">
-                                    <select
-                                        name="role"
-                                        value={formData.role}
-                                        onChange={handleChange}
-                                        className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#17A2B8] focus:ring-2 focus:ring-[#17A2B8]/10 outline-none appearance-none transition-all cursor-pointer"
-                                    >
-                                        <option value="staff">Staff Member</option>
-                                        <option value="manager">Store Manager</option>
-                                    </select>
-                                    <FaUserTag className="absolute left-3.5 top-3.5 text-gray-400" />
-                                    <div className="absolute right-3 top-4 pointer-events-none">
-                                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-                                    </div>
-                                </div>
-                                <p className="text-xs text-gray-400">Select your role in the store.</p>
                             </div>
 
                             {error && (

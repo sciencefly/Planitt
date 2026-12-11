@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const ShelfLevelSchema = new mongoose.Schema({
     storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
@@ -14,5 +15,6 @@ const ShelfLevelSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 ShelfLevelSchema.index({ storeId: 1, fixtureId: 1, levelIndex: 1 }, { unique: true });
+ShelfLevelSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("ShelfLevel", ShelfLevelSchema);

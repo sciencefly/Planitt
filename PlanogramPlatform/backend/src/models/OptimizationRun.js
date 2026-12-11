@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const OptimizationRunSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     ownerUserId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     planogramId: { type: mongoose.Schema.Types.ObjectId, ref: "Planogram", required: true, index: true },
     runType: { type: String, enum: ["heuristic_only", "metaheuristic_only", "hybrid"], required: true },
@@ -24,5 +26,7 @@ const OptimizationRunSchema = new mongoose.Schema({
     constraintViolations: { type: [mongoose.Schema.Types.Mixed], default: [] },
     heuristicScore: { type: Number, default: null }
 }, { timestamps: true });
+
+OptimizationRunSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("OptimizationRun", OptimizationRunSchema);

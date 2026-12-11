@@ -8,11 +8,12 @@ import planogramAgent from '../agents/planogramAgent.js';
 import ShelfFixture from '../models/ShelfFixture.js';
 import ShelfLevel from '../models/ShelfLevel.js';
 import OptimizationRun from '../models/OptimizationRun.js';
+import { workspaceFilter } from '../middleware/authMiddleware.js';
 
 export const getAllPlanograms = async (req, res) => {
     try {
         // Fetch all planograms, sorted by newest first
-        const planograms = await Planogram.find()
+        const planograms = await Planogram.find(workspaceFilter(req))
             .select('name status validFrom validTo updatedAt')
             .sort({ updatedAt: -1 });
 
@@ -32,14 +33,14 @@ export const getPlanogramById = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const planogram = await Planogram.findById(id);
+        const planogram = await Planogram.findOne(workspaceFilter(req, { _id: id }));
 
         if (!planogram) {
             return res.status(404).json({ message: 'Planogram not found' });
         }
 
         // Fetch placements and populate level info to get levelIndex
-        const placements = await PlanogramPlacement.find({ planogramId: id })
+        const placements = await PlanogramPlacement.find(workspaceFilter(req, { planogramId: id }))
             .populate({
                 path: 'levelId',
                 select: 'levelIndex'
@@ -94,15 +95,7 @@ export const getOptimizationRuns = async (req, res) => {
         // More permissive for prototype/compliance audit
         // Show successful runs for the user OR all successful runs if user is admin/missing role
         // More defensive query for prototype/compliance audit
-        const userRole = req.user?.role || 'guest';
-        const userId = req.user?._id;
-
-        const query = (userRole === 'admin' || !userId) ? { status: "success" } : { 
-            $or: [
-                { ownerUserId: userId, status: "success" },
-                { status: "success" } 
-            ]
-        };
+        const query = workspaceFilter(req, { status: "success" });
 
         const runs = await OptimizationRun.find(query)
             .sort({ createdAt: -1 })
@@ -118,19 +111,14 @@ export const getOptimizationRuns = async (req, res) => {
 
 export const getShelves = async (req, res) => {
     try {
-        let storeId = req.user.store;
-
-        // Fallback for prototype/dev if user has no store assigned
-        if (!storeId) {
-            console.log("No store on user, using fallback store.");
-            storeId = "6956357610ec0ab348888893";
-        }
+        const storeId = req.workspaceId || req.user.store;
+        if (!storeId) return res.status(403).json({ error: "Workspace required" });
 
         const fixtures = await ShelfFixture.find({ storeId: storeId, isActive: true });
 
         // For each fixture, get levels
         const fixturesWithLevels = await Promise.all(fixtures.map(async (fixture) => {
-            const levels = await ShelfLevel.find({ fixtureId: fixture._id }).sort({ levelIndex: 1 });
+            const levels = await ShelfLevel.find({ storeId, fixtureId: fixture._id }).sort({ levelIndex: 1 });
             return { ...fixture.toObject(), levels };
         }));
 
@@ -145,11 +133,8 @@ export const createShelf = async (req, res) => {
     try {
         const { aisleBaySide, fixtureType, totalWidthCm, totalHeightCm, totalDepthCm, levels, tags } = req.body;
 
-        let storeId = req.user.store;
-        if (!storeId) {
-            console.log("[createShelf] No store on user, using fallback store.");
-            storeId = "6956357610ec0ab348888893";
-        }
+        const storeId = req.workspaceId || req.user.store;
+        if (!storeId) return res.status(403).json({ error: "Workspace required" });
 
         const newFixture = new ShelfFixture({
             storeId: storeId,
@@ -188,8 +173,8 @@ export const createShelf = async (req, res) => {
 export const deleteShelf = async (req, res) => {
     try {
         const { id } = req.params;
-        let storeId = req.user.store;
-        if (!storeId) storeId = "6956357610ec0ab348888893";
+        const storeId = req.workspaceId || req.user.store;
+        if (!storeId) return res.status(403).json({ error: "Workspace required" });
 
         await ShelfFixture.findOneAndDelete({ _id: id, storeId: storeId });
         res.json({ message: "Shelf deleted" });
@@ -202,7 +187,7 @@ export const deleteOptimizationRun = async (req, res) => {
     try {
         const { id } = req.params;
         // Ensure user owns the run
-        const deleted = await OptimizationRun.findOneAndDelete({ _id: id, ownerUserId: req.user._id });
+        const deleted = await OptimizationRun.findOneAndDelete(workspaceFilter(req, { _id: id }));
         if (!deleted) {
             return res.status(404).json({ error: "Run not found or unauthorized" });
         }

@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const AgentDecisionLogSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     ownerUserId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     optimizationRunId: { type: mongoose.Schema.Types.ObjectId, ref: "OptimizationRun", required: true, index: true },
     planogramId: { type: mongoose.Schema.Types.ObjectId, ref: "Planogram", required: true, index: true },
@@ -25,5 +27,7 @@ const AgentDecisionLogSchema = new mongoose.Schema({
     humanApproved: { type: Boolean, default: false },
     approvedBy: { type: mongoose.Schema.Types.ObjectId, default: null }
 }, { timestamps: true });
+
+AgentDecisionLogSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("AgentDecisionLog", AgentDecisionLogSchema);

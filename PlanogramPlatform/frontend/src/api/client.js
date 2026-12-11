@@ -1,10 +1,10 @@
 import axios from 'axios';
 
 // Python ML Service (Demand Forecasting) - port 8000
-const ML_API_BASE = 'http://localhost:8003';
+const ML_API_BASE = import.meta.env.VITE_ML_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:8003' : null);
 
 // Node.js Backend (Auth, Users, Stores) - port 3000
-const NODE_API_BASE = 'http://localhost:3000/api';
+const NODE_API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 // ML Service axios instance
 const mlClient = axios.create({
@@ -12,6 +12,12 @@ const mlClient = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
+});
+mlClient.interceptors.request.use((config) => {
+    if (!ML_API_BASE) {
+        return Promise.reject(new Error('Forecasting service is not configured for this deployment.'));
+    }
+    return config;
 });
 
 // Node.js Backend axios instance

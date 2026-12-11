@@ -10,7 +10,7 @@ import { validate, schemas } from '../middleware/validation.js';
 import logger from '../config/logger.js';
 
 const router = express.Router();
-const PROMO_SERVICE_URL = 'http://localhost:8001/api/v1';
+const PROMO_SERVICE_URL = `${process.env.PROMOTION_SERVICE_URL || 'http://localhost:8001'}/api/v1`;
 
 /**
  * @route   GET /api/wastage/expiring/:storeId
@@ -19,7 +19,8 @@ const PROMO_SERVICE_URL = 'http://localhost:8001/api/v1';
  */
 router.get('/expiring/:storeId', validate(schemas.storeIdParam), async (req, res, next) => {
     try {
-        const { storeId } = req.params;
+        const storeId = req.workspaceId;
+        if (!storeId) return res.status(403).json({ message: 'Workspace required' });
         const days = parseInt(req.query.days) || 7;
 
         logger.info(`Getting expiring products for store ${storeId}, within ${days} days`);
@@ -67,7 +68,8 @@ router.get('/expiring/:storeId', validate(schemas.storeIdParam), async (req, res
  */
 router.get('/risk/:storeId/:productId', validate(schemas.productIdParam), async (req, res, next) => {
     try {
-        const { storeId, productId } = req.params;
+        const { productId } = req.params;
+        const storeId = req.workspaceId;
 
         logger.info(`Getting waste risk for product ${productId} at store ${storeId}`);
 
@@ -131,7 +133,8 @@ router.get('/risk/:storeId/:productId', validate(schemas.productIdParam), async 
  */
 router.post('/action', async (req, res, next) => {
     try {
-        const { productId, storeId, actionType, discountPercent, targetQuantity } = req.body;
+        const { productId, actionType, discountPercent, targetQuantity } = req.body;
+        const storeId = req.workspaceId;
 
         logger.info(`Recording waste action: ${actionType} for ${productId}`);
 
@@ -168,13 +171,15 @@ router.post('/action', async (req, res, next) => {
  */
 router.get('/dashboard/:storeId', async (req, res, next) => {
     try {
-        const { storeId } = req.params;
+        const storeId = req.workspaceId;
         const now = new Date();
         const dbCol = InventorySnapshot.collection;
+        if (!storeId) return res.status(403).json({ message: 'Workspace required' });
 
         // --- Monthly Wastage (kg) ---
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
         const monthlyInventory = await dbCol.find({
+            storeId,
             sku: { $exists: true },
             date: { $gte: monthStart, $lte: now },
             DiscardedQty: { $gt: 0 },
@@ -185,6 +190,7 @@ router.get('/dashboard/:storeId', async (req, res, next) => {
         const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
         const prevMonthInventory = await dbCol.find({
+            storeId,
             sku: { $exists: true },
             date: { $gte: prevMonthStart, $lte: prevMonthEnd },
             DiscardedQty: { $gt: 0 },
@@ -197,6 +203,7 @@ router.get('/dashboard/:storeId', async (req, res, next) => {
         // --- Value at Risk (next 7 days) ---
         // Fetch items expiring in 1-7 days (including tomorrow)
         const atRiskInventory = await dbCol.find({
+            storeId,
             sku: { $exists: true },
             DaysToExpiry: { $gt: 0, $lte: 7 },
             ClosingStock: { $gt: 0 },
@@ -346,6 +353,7 @@ router.get('/dashboard/:storeId', async (req, res, next) => {
             const mLabel = mStart.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
 
             const mInventory = await dbCol.find({
+                storeId,
                 sku: { $exists: true },
                 date: { $gte: mStart, $lte: mEnd },
                 DiscardedQty: { $gt: 0 },
@@ -633,8 +641,14 @@ router.post('/smart-discount', async (req, res, next) => {
                 duration_days: Math.min(daysToExpiry || 1, 7),
             };
 
-            const promotionServicePort = process.env.PORT || 3000;
-            const optimalResponse = await axios.post(`http://localhost:${promotionServicePort}/api/promotions/simulate/optimal`, payload, { timeout: 15000 });
+            const apiBaseUrl = process.env.API_INTERNAL_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
+            const optimalResponse = await axios.post(`${apiBaseUrl}/api/promotions/simulate/optimal`, payload, {
+                timeout: 15000,
+                headers: {
+                    ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}),
+                    ...(req.headers.cookie ? { cookie: req.headers.cookie } : {})
+                }
+            });
 
             if (optimalResponse.data && optimalResponse.data.optimal_discount) {
                 const best = optimalResponse.data.simulation;
@@ -722,7 +736,8 @@ router.post('/smart-discount', async (req, res, next) => {
  */
 router.post('/auto-promote', async (req, res, next) => {
     try {
-        const { items, storeId } = req.body;
+        const { items } = req.body;
+        const storeId = req.workspaceId;
 
         if (!items || !Array.isArray(items) || items.length === 0) {
             return res.status(400).json({
@@ -741,7 +756,7 @@ router.post('/auto-promote', async (req, res, next) => {
                 const promotion = new Promotion({
                     promotionId: `AI_WASTE_${Date.now()}_${item.sku}`,
                     productId: item.sku,
-                    storeId: storeId || 'STORE-001',
+                    storeId,
                     promotionType: item.actionType === 'donate' ? 'clearance' : 'markdown',
                     discountPercent: item.discount || 0,
                     startDate: new Date(),
@@ -788,7 +803,7 @@ router.post('/auto-promote', async (req, res, next) => {
  */
 router.get('/actions/history/:storeId', async (req, res, next) => {
     try {
-        const { storeId } = req.params;
+        const storeId = req.workspaceId;
         const limit = parseInt(req.query.limit) || 20;
 
         const actions = await Promotion.find({

@@ -165,7 +165,7 @@ export const analyzeShelfScan = async (req, res) => {
 
         let pythonResult = null;
         try {
-            const pyRes = await axios.post(`http://localhost:8002/analyze`, {
+            const pyRes = await axios.post(`${process.env.COMPLIANCE_SERVICE_URL || 'http://localhost:8002'}/analyze`, {
                 current_planogram: currentPlanogram,
                 optimized_planogram: optimizedPlanogram
             });

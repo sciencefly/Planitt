@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
+import { workspaceIsolationPlugin } from '../middleware/workspaceIsolation.js';
 
 const complianceRunSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Store', required: true, index: true },
     name: {
         type: String,
         required: true,
-        unique: true,
         trim: true
     },
     run_date: {
@@ -36,6 +37,9 @@ const complianceRunSchema = new mongoose.Schema({
 }, {
     timestamps: true
 });
+
+complianceRunSchema.index({ storeId: 1, name: 1 }, { unique: true });
+complianceRunSchema.plugin(workspaceIsolationPlugin);
 
 const ComplianceRun = mongoose.model('ComplianceRun', complianceRunSchema);
 

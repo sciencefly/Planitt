@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const INVENTORY_SERVICE_URL = 'http://localhost:8003';
+const INVENTORY_SERVICE_URL = process.env.PYTHON_ML_URL || 'http://localhost:8003';
 
 export const getInventoryForecast = async (data) => {
     try {

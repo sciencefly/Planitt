@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const ForecastOutcomeSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     sku: { type: String, index: true },
     store_id: String,
     forecast_date: { type: Date, index: true },
@@ -22,7 +24,8 @@ const ForecastOutcomeSchema = new mongoose.Schema({
     evaluated_at: { type: Date, default: Date.now }
 });
 
-ForecastOutcomeSchema.index({ sku: 1, forecast_date: 1 });
+ForecastOutcomeSchema.index({ storeId: 1, sku: 1, forecast_date: 1 });
 ForecastOutcomeSchema.index({ evaluated_at: -1 });
+ForecastOutcomeSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("ForecastOutcome", ForecastOutcomeSchema, "forecast_outcomes");

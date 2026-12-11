@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const PlanogramSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     ownerUserId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     name: { type: String, required: true },
     status: { type: String, enum: ["draft", "approved", "deployed", "archived"], default: "draft" },
@@ -11,5 +13,7 @@ const PlanogramSchema = new mongoose.Schema({
     lastOptimizationRunId: { type: mongoose.Schema.Types.ObjectId, ref: "OptimizationRun", default: null },
     notes: { type: String, default: "" }
 }, { timestamps: true });
+
+PlanogramSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("Planogram", PlanogramSchema);

@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const ConstraintRuleSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     ownerUserId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     name: { type: String, required: true },
     isActive: { type: Boolean, default: true },
@@ -15,5 +17,7 @@ const ConstraintRuleSchema = new mongoose.Schema({
     penaltyWeight: { type: Number, default: null },
     params: { type: mongoose.Schema.Types.Mixed, default: {} }
 }, { timestamps: true });
+
+ConstraintRuleSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("ConstraintRule", ConstraintRuleSchema);

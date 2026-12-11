@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { runWithWorkspace } from './workspaceIsolation.js';
 
 export const protect = async (req, res, next) => {
     let token;
@@ -39,4 +40,25 @@ export const restrictTo = (...roles) => {
         }
         next();
     };
+};
+
+export const requireWorkspace = (req, res, next) => {
+    if (req.user.role === 'admin') {
+        req.workspaceId = null;
+        return runWithWorkspace(null, true, next);
+    }
+
+    const workspaceId = req.user.store?._id || req.user.store;
+    if (!workspaceId) {
+        return res.status(403).json({ message: 'Your account is not assigned to a workspace.' });
+    }
+
+    req.workspaceId = workspaceId;
+    runWithWorkspace(workspaceId.toString(), false, next);
+};
+
+export const workspaceFilter = (req, filter = {}) => {
+    if (req.user.role === 'admin') return filter;
+    if (!req.workspaceId) throw new Error('Workspace context is required for this request.');
+    return { ...filter, storeId: req.workspaceId };
 };

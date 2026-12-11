@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const InventorySchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     date: { type: Date, index: true },
     sku: { type: String, index: true },
 
@@ -34,6 +36,7 @@ const InventorySchema = new mongoose.Schema({
     nearExpiryFlag: Boolean
 });
 
-InventorySchema.index({ date: 1, sku: 1 });
+InventorySchema.index({ storeId: 1, date: 1, sku: 1 });
+InventorySchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("InventorySnapshot", InventorySchema);

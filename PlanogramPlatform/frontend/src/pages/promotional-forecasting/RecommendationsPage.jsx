@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   RefreshCw, Download, Megaphone, Eye, X, TrendingUp, TrendingDown,
@@ -301,7 +301,7 @@ const RecommendationsPage = () => {
 
   const fetchSaved = async () => {
     try {
-      const { data } = await axios.get('http://localhost:3000/api/promotions/simulate/saved', { withCredentials: true });
+      const { data } = await api.get('/promotions/simulate/saved');
       setSavedSimulations(data);
     } catch { }
   };
@@ -311,7 +311,7 @@ const RecommendationsPage = () => {
   const generatePlan = async () => {
     setLoading(true); setError(null);
     try {
-      const { data: products } = await axios.get('http://localhost:3000/api/products', { withCredentials: true });
+      const { data: products } = await api.get('/products');
       const productBySku = new Map(products.map(p => [getProductKey(p), p]));
       const skusToPlan = products
         .map(p => {
@@ -337,7 +337,7 @@ const RecommendationsPage = () => {
         throw new Error('No eligible products found for planning. Products need positive baseUnitPriceLKR and unitCostLKR, with cost below price.');
       }
 
-      const { data: planData } = await axios.post('http://localhost:3000/api/promotions/plan', {
+      const { data: planData } = await api.post('/promotions/plan', {
         skus: skusToPlan,
         constraints: { max_slots: 10, max_per_category: 3, min_margin_pct: 0.10, allow_stockout_risk: false },
         objective: 'MAX_PROFIT',

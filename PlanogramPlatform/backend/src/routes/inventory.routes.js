@@ -181,7 +181,7 @@ router.get('/low-stock-alerts', async (req, res, next) => {
  */
 router.get('/replenishment/:storeId', validate(schemas.storeIdParam), async (req, res, next) => {
     try {
-        const { storeId } = req.params;
+        const storeId = req.workspaceId;
         const limit = parseInt(req.query.limit) || 20;
 
         // 1. Get the most recent date with inventory data
@@ -245,7 +245,7 @@ router.get('/replenishment/:storeId', validate(schemas.storeIdParam), async (req
             target_days: 14
         };
 
-        const pyRes = await axios.post("http://127.0.0.1:8003/api/v1/replenishment", mlPayload);
+        const pyRes = await axios.post(`${process.env.PYTHON_ML_URL || 'http://localhost:8003'}/api/v1/replenishment`, mlPayload);
 
         res.json({
             success: true,
@@ -269,7 +269,7 @@ router.get('/replenishment/:storeId', validate(schemas.storeIdParam), async (req
  */
 router.get('/:storeId', validate(schemas.storeIdParam), async (req, res, next) => {
     try {
-        const { storeId } = req.params;
+        const storeId = req.workspaceId;
 
         logger.info(`Getting inventory for store ${storeId}`);
 
@@ -313,7 +313,8 @@ router.get('/:storeId', validate(schemas.storeIdParam), async (req, res, next) =
  */
 router.get('/:storeId/:productId', validate(schemas.productIdParam), async (req, res, next) => {
     try {
-        const { storeId, productId } = req.params;
+        const { productId } = req.params;
+        const storeId = req.workspaceId;
 
         logger.info(`Getting inventory for product ${productId} at store ${storeId}`);
 

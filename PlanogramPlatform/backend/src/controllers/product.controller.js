@@ -1,6 +1,7 @@
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import logger from '../config/logger.js';
+import { workspaceFilter } from '../middleware/authMiddleware.js';
 
 /**
  * Get all products
@@ -9,7 +10,7 @@ import logger from '../config/logger.js';
 export const getProducts = async (req, res) => {
     try {
         const { category, limit = 500, sortBy } = req.query;
-        const query = {};
+        const query = workspaceFilter(req);
 
         if (category) {
             query.category = category;
@@ -23,48 +24,19 @@ export const getProducts = async (req, res) => {
         if (sortBy === 'highSales') {
             // Aggregation to find top selling products
             logger.info("Running High Sales Impact aggregation...");
-            products = await Sale.aggregate([
-                // 1. Group by SKU and sum sales
+            const salesBySku = await Sale.aggregate([
+                { $match: workspaceFilter(req) },
                 { $group: { _id: "$sku", totalSold: { $sum: "$unitsSold" } } },
-                // 2. Sort by impact
                 { $sort: { totalSold: -1 } },
-                // 3. Limit (optimization)
-                { $limit: parseInt(limit) },
-                // 4. Lookup product details
-                {
-                    $lookup: {
-                        from: "products",
-                        localField: "_id",
-                        foreignField: "sku",
-                        as: "productInfo"
-                    }
-                },
-                // 5. Unwind to get object
-                { $unwind: "$productInfo" },
-                // 6. Project fields (merge totalSold if needed, but for now just return product)
-                {
-                    $project: {
-                        _id: "$productInfo._id",
-                        sku: "$productInfo.sku",
-                        productName: "$productInfo.productName",
-                        category: "$productInfo.category",
-                        brand: "$productInfo.brand",
-                        unitSize: "$productInfo.unitSize",
-                        typicalShelfLifeDays: "$productInfo.typicalShelfLifeDays",
-                        // Optional: include metric if needed
-                        // salesVolume: "$totalSold" 
-                    }
-                }
+                { $limit: parseInt(limit) }
             ]);
-
-            // If query.category applied, we must filter results in aggregation or locally.
-            // Aggregation is better: Add $match after lookup. 
-            // But 'match' uses 'productInfo.category'.
-            if (category) {
-                products = products.filter(p => p.category === category);
-            }
-
-            total = products.length; // Approximate total for this sorted list
+            const skuOrder = salesBySku.map(row => row._id);
+            products = skuOrder.length
+                ? await Product.find(workspaceFilter(req, { sku: { $in: skuOrder }, ...(category ? { category } : {}) })).lean()
+                : [];
+            const productBySku = new Map(products.map(product => [product.sku, product]));
+            products = skuOrder.map(sku => productBySku.get(sku)).filter(Boolean);
+            total = products.length;
 
         } else {
             // Normal Fetch
@@ -109,7 +81,7 @@ export const getProducts = async (req, res) => {
 export const getProductBySku = async (req, res) => {
     try {
         const { sku } = req.params;
-        const product = await Product.findOne({ sku }).lean();
+        const product = await Product.findOne(workspaceFilter(req, { sku })).lean();
 
         if (!product) {
             return res.status(404).json({

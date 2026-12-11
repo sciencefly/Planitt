@@ -4,18 +4,35 @@ import cookieParser from 'cookie-parser';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import promotionRoutes from './routes/promotionRoutes.js';
+import { protect, requireWorkspace } from './middleware/authMiddleware.js';
 
 const app = express();
 
 // Middleware
+const allowedOrigins = new Set(
+    (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174')
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+);
+
 const corsOptions = {
-    origin: ['http://localhost:5173', 'http://localhost:5174'], // Allow both default and fallback Vite ports
-    credentials: true
+    origin(origin, callback) {
+        if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+        return callback(new Error('This web origin is not allowed by the API.'));
+    },
+    credentials: true,
+    maxAge: 600
 };
 
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
+
+// Keep account creation and login public. Require an authenticated account
+// for every other API route, including routes that were previously public.
+app.use('/api/auth', authRoutes);
+app.use('/api', protect, requireWorkspace);
 
 import planogramRoutes from './routes/planogramRoutes.js';
 import storeRoutes from './routes/storeRoutes.js';
@@ -38,7 +55,6 @@ app.use('/api/weather', weatherRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/external-factors', externalFactorsRoutes);
 app.use('/api/inventory', inventoryRoutes);
-app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/promotions', promotionRoutes);
 app.use('/api/planograms', planogramRoutes);

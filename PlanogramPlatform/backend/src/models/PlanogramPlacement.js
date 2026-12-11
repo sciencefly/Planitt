@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import { workspaceIsolationPlugin } from "../middleware/workspaceIsolation.js";
 
 const PlanogramPlacementSchema = new mongoose.Schema({
+    storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     ownerUserId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
     planogramId: { type: mongoose.Schema.Types.ObjectId, ref: "Planogram", required: true, index: true },
     fixtureId: { type: mongoose.Schema.Types.ObjectId, ref: "ShelfFixture", required: true, index: true },
@@ -16,8 +18,10 @@ const PlanogramPlacementSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 PlanogramPlacementSchema.index(
-    { ownerUserId: 1, planogramId: 1, levelId: 1, positionXcm: 1 },
+    { storeId: 1, planogramId: 1, levelId: 1, positionXcm: 1 },
     { unique: true }
 );
+
+PlanogramPlacementSchema.plugin(workspaceIsolationPlugin);
 
 export default mongoose.model("PlanogramPlacement", PlanogramPlacementSchema);

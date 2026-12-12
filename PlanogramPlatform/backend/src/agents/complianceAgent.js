@@ -1,12 +1,15 @@
 import OpenAI from 'openai';
-import dotenv from 'dotenv';
-dotenv.config();
 
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+// OpenAI is optional so the backend can start when no API key is configured.
+const openai = process.env.OPENAI_API_KEY
+    ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+    : null;
 
 const generateSummary = async (data) => {
+    if (!openai) {
+        return "AI summary is unavailable because OPENAI_API_KEY is not configured. Please refer to the compliance data above.";
+    }
+
     try {
         if (!data || !data.deviations) return "No data available for analysis.";
 
@@ -48,6 +51,10 @@ const generateSummary = async (data) => {
  * @param {Array} expectedProducts - List of expected product SKUs and names for grounding
  */
 const analyzeShelfImage = async (imageBase64, groundingByLevel) => {
+    if (!openai) {
+        throw new Error("Shelf image AI analysis is unavailable because OPENAI_API_KEY is not configured.");
+    }
+
     try {
         const prompt = `
         You are a Specialized Retail Audit Intelligence System. 
